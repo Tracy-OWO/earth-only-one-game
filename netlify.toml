@@ -1,0 +1,23 @@
+[build]
+  publish = "."
+  functions = "netlify/functions"
+
+[[redirects]]
+  from = "/api/health"
+  to = "/.netlify/functions/health"
+  status = 200
+
+[[redirects]]
+  from = "/api/ch1-review"
+  to = "/.netlify/functions/ch1-review"
+  status = 200
+
+[[redirects]]
+  from = "/api/generate-scenario"
+  to = "/.netlify/functions/generate-scenario"
+  status = 200
+
+[[redirects]]
+  from = "/api/earth-dialogue"
+  to = "/.netlify/functions/earth-dialogue"
+  status = 200

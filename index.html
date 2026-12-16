@@ -1,0 +1,630 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>被裝進瓶子裡的地球 — THERE IS NO PLANET B. 互動小遊戲</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+TC:wght@400;500;700;900&family=Noto+Serif+TC:wght@600;700;900&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="styles.css" />
+</head>
+<body>
+  <!-- Ambient floating particles canvas -->
+  <canvas id="ambient-canvas" aria-hidden="true"></canvas>
+
+  <!-- Persistent Top Navigation / HUD -->
+  <header id="top-hud" class="hud hidden" aria-label="遊戲狀態列">
+    <div class="hud-left">
+      <button id="btn-home" class="icon-btn" title="回到封面" aria-label="回到封面">
+        <span>🏠</span>
+        <span class="btn-label">首頁</span>
+      </button>
+      <div class="chapter-pill" id="hud-chapter">第一章・湖畔淨灘</div>
+    </div>
+
+    <div class="hud-center" aria-label="瓶中地球修復進度">
+      <div class="earth-meter-label">
+        <span>🌍 瓶中地球修復度</span>
+        <strong id="hud-heal-pct">10%</strong>
+      </div>
+      <div class="earth-meter-track">
+        <div class="earth-meter-fill" id="hud-heal-bar" style="width: 10%"></div>
+      </div>
+    </div>
+
+    <div class="hud-right">
+      <div class="score-pill" title="守護積分">
+        <span>🌿</span>
+        <strong id="hud-score">0</strong>
+      </div>
+      <button id="btn-ai-status" class="ai-badge offline" title="檢視 Gemini API 連線狀態">
+        <span class="ai-dot"></span>
+        <span id="ai-status-text">單機模式</span>
+      </button>
+      <button id="btn-sound" class="icon-btn" title="切換音效" aria-label="切換音效">
+        <span id="sound-icon">🔊</span>
+      </button>
+    </div>
+  </header>
+
+  <!-- Main App Stage -->
+  <main id="app-stage">
+    <!-- ==================== SCREEN 0: TITLE SCREEN ==================== -->
+    <section id="screen-title" class="screen active">
+      <div class="hero-bg" style="background-image: url('assets/hero_bottle_earth.jpg')"></div>
+      <div class="hero-vignette"></div>
+
+      <div class="title-content">
+        <div class="badge-row">
+          <span class="eco-tag">SDG 12 責任消費與生產</span>
+          <span class="eco-tag gemini-tag">✨ 支援 Gemini 4 AI 互動</span>
+        </div>
+
+        <p class="subtitle-en">THERE IS NO PLANET B.</p>
+        <h1 class="main-title">被裝進瓶子裡的地球</h1>
+        <p class="tagline">
+          「每一個壓縮塑膠瓶，我們是否也正在壓縮地球的未來？」<br />
+          跟隨小女孩清理湖畔、實踐五項環保行動，一起解救瓶中的地球。
+        </p>
+
+        <div class="cta-group">
+          <button id="btn-start-journey" class="btn-primary btn-lg">
+            <span>🌱 開始拯救地球之旅</span>
+          </button>
+          <button id="btn-open-about" class="btn-glass">
+            <span>📖 專題理念與團隊</span>
+          </button>
+        </div>
+
+        <div class="quick-nav-wrap">
+          <span class="quick-nav-label">簡報展示快速跳轉：</span>
+          <div class="quick-nav-pills">
+            <button class="pill-btn" data-jump="chapter1">第一章：湖畔淨灘</button>
+            <button class="pill-btn" data-jump="chapter2">第二章：夢境五行動</button>
+            <button class="pill-btn" data-jump="chapter3">第三章：與地球對話 ✨</button>
+          </div>
+        </div>
+      </div>
+
+      <footer class="title-footer">
+        組員：吳又希・劉祐慈・曾暐婷・杜旻秝・粘彩資 ｜ 地球只有一個，沒有備用的選擇。
+      </footer>
+    </section>
+
+    <!-- ==================== SCREEN 1: STORY INTRO CUTSCENE ==================== -->
+    <section id="screen-intro" class="screen">
+      <div class="cutscene-bg" id="intro-bg" style="background-image: url('assets/liberated_earth.jpg')"></div>
+      <div class="cutscene-overlay"></div>
+      <div class="story-card glass-card">
+        <div class="story-step-badge" id="intro-badge">序幕・山腳下的湖</div>
+        <div class="story-visual-icon" id="intro-icon">🏔️</div>
+        <h2 class="story-heading" id="intro-heading">很久以前，山腳下有一座湖</h2>
+        <div class="story-text" id="intro-text">
+          <p>天有多藍，湖水就有多藍。風吹過樹梢，沙沙、沙沙……</p>
+          <p>直到有一天，風裡多了一種聲音——「喀啦、喀啦……」</p>
+          <p>一個個寶特瓶，在岸邊撞來撞去。</p>
+        </div>
+        <div class="story-actions">
+          <button id="btn-intro-next" class="btn-primary">
+            <span>撿起湖畔垃圾・開始第一章 →</span>
+          </button>
+        </div>
+      </div>
+    </section>
+
+    <!-- ==================== SCREEN 2: CHAPTER 1 — LAKESIDE CLEANUP ==================== -->
+    <section id="screen-chapter1" class="screen">
+      <div class="lake-game-layout">
+        <div class="lake-header-bar">
+          <div class="lake-stats-row">
+            <div class="lake-stat-group">
+              <div class="lake-stat">
+                <span class="stat-label">⏱️ 剩餘時間</span>
+                <strong id="ch1-timer">45s</strong>
+              </div>
+              <div class="lake-stat lake-stat-clarity">
+                <span class="stat-label">💧 湖水清澈度</span>
+                <div class="clarity-inline">
+                  <strong id="ch1-clarity">25%</strong>
+                  <span class="clarity-mini-track"><span id="ch1-clarity-bar" class="clarity-mini-fill" style="width: 25%"></span></span>
+                </div>
+              </div>
+              <div class="lake-stat">
+                <span class="stat-label">♻️ 已分類</span>
+                <strong id="ch1-cleaned">0 / 12</strong>
+              </div>
+              <div class="lake-stat combo-stat" id="ch1-combo-box">
+                <span class="stat-label">🔥 連擊</span>
+                <strong id="ch1-combo">x0</strong>
+              </div>
+            </div>
+            <button id="btn-ch1-skip" class="btn-subtle-sm">跳至下一章 →</button>
+          </div>
+          <div class="lake-controls-hint">
+            <span class="hint-tag"><strong>操作方式</strong></span>
+            <span class="hint-chip">🖱️ 直接拖曳進下方分類箱</span>
+            <span class="hint-chip">👆 點垃圾再點分類箱</span>
+            <span class="hint-chip">⌨️ 點垃圾後按 <kbd>1</kbd> <kbd>2</kbd> <kbd>3</kbd></span>
+            <span class="hint-chip hint-warn">🐟 別抓走小魚與睡蓮</span>
+          </div>
+        </div>
+
+        <!-- Interactive Lakeside Arena (Clean, unobstructed play area) -->
+        <div id="lake-arena" class="lake-arena" aria-label="湖畔淨灘遊戲區">
+          <div class="lake-bg-img" style="background-image: url('assets/liberated_earth.jpg')"></div>
+          <!-- Murky overlay fades out as clarity increases -->
+          <div id="lake-pollution-veil" class="lake-pollution-veil"></div>
+          <!-- Water shimmer layer -->
+          <div class="lake-water-zone" id="lake-water-zone"></div>
+          <!-- Floating feedback popups container -->
+          <div id="lake-fx-layer" class="lake-fx-layer"></div>
+        </div>
+
+        <!-- Clean status bar between lake and bins (never blocks gameplay!) -->
+        <div id="selected-item-banner" class="selected-item-strip" aria-live="polite">
+          <span id="selected-item-default">🌊 請點選或拖曳湖面上的垃圾進行分類回收</span>
+          <span id="selected-item-active" class="hidden">
+            ✨ 已選取【<strong id="selected-item-name">寶特瓶</strong>】→ 請點下方分類箱，或按鍵盤 <kbd>1</kbd> <kbd>2</kbd> <kbd>3</kbd>
+          </span>
+        </div>
+
+        <!-- 3 Recycling Bins -->
+        <div class="bins-dock" role="group" aria-label="資源回收分類箱">
+          <button class="recycle-bin bin-plastic" data-bin="plastic" id="bin-plastic">
+            <span class="bin-key">1</span>
+            <span class="bin-icon">🧴</span>
+            <span class="bin-title">塑膠／寶特瓶回收</span>
+            <span class="bin-desc">寶特瓶、手搖塑膠杯、塑膠瓶蓋</span>
+          </button>
+          <button class="recycle-bin bin-paper" data-bin="paper_metal" id="bin-paper">
+            <span class="bin-key">2</span>
+            <span class="bin-icon">🥫</span>
+            <span class="bin-title">紙類／金屬回收</span>
+            <span class="bin-desc">鋁罐、洗淨紙餐盒、報紙</span>
+          </button>
+          <button class="recycle-bin bin-general" data-bin="general" id="bin-general">
+            <span class="bin-key">3</span>
+            <span class="bin-icon">🗑️</span>
+            <span class="bin-title">一般垃圾（應減量）</span>
+            <span class="bin-desc">油膩衛生紙、免洗筷、髒污塑膠袋</span>
+          </button>
+        </div>
+      </div>
+
+      <!-- Chapter 1 Result Overlay -->
+      <div id="ch1-result-modal" class="modal-backdrop hidden">
+        <div class="modal-card glass-card">
+          <div class="modal-badge" id="ch1-badge">第一章完成・湖畔的記憶</div>
+          <h2 id="ch1-result-title">湖水重新映出了藍天！</h2>
+          <p id="ch1-result-summary" class="modal-lead"></p>
+
+          <!-- Prominent Enlarged Mistake / Tailored Reminder Box -->
+          <div id="ch1-mistake-box" class="mistake-highlight-box">
+            <div class="mistake-box-head" id="ch1-mistake-head">🔍 本次分類重點提醒</div>
+            <div id="ch1-mistake-items" class="mistake-items-list"></div>
+            <p id="ch1-ai-tip" class="mistake-tip-text"></p>
+          </div>
+
+          <!-- AI Personalized Cleanup Review -->
+          <div id="ch1-ai-review-box" class="ai-review-box">
+            <div class="ai-review-top">
+              <span class="ai-review-label">🌍 地球對你的專屬淨灘講評</span>
+              <span id="ch1-ai-source" class="ai-mini-pill">分析中…</span>
+            </div>
+            <p id="ch1-ai-comment" class="ai-review-comment">正在聆聽湖水的聲音……</p>
+          </div>
+
+          <div class="eco-fact-box">
+            <strong>💡 環保小知識：</strong>
+            <span id="ch1-random-fact">一個普通的寶特瓶在自然環境中完全分解，需要 450 年以上。隨手分類與減塑，能讓森林與湖泊重獲呼吸！</span>
+          </div>
+          <div class="modal-story-bridge">
+            「她約了朋友，一起撿起湖邊的空瓶，把它們分類、送進回收箱。看著湖畔一點一點恢復原本的模樣，她輕輕摸著水壺問自己：除了回收，在每天的日常生活裡，我們還能為地球做些什麼呢？」
+          </div>
+          <div class="modal-actions">
+            <button id="btn-ch1-replay" class="btn-glass-dark">🔄 再玩一次淨灘</button>
+            <button id="btn-to-ch2" class="btn-primary">🌙 進入夢境・第二章 →</button>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ==================== SCREEN 3: CHAPTER 2 — DREAMSCAPE 5 ECO ACTIONS ==================== -->
+    <section id="screen-chapter2" class="screen">
+      <div class="dream-bg" style="background-image: url('assets/hero_bottle_earth.jpg')"></div>
+      <div class="dream-vignette"></div>
+
+      <div class="dream-layout">
+        <!-- Left: Visual Bottle-Earth Status Panel -->
+        <aside class="bottle-status-panel glass-card-dark">
+          <div class="panel-kicker">夢境中的瓶中地球</div>
+          <div class="bottle-stage" id="bottle-stage">
+            <!-- Dynamic SVG Bottle that uncrumples & grows vines -->
+            <svg viewBox="0 0 220 340" class="earth-bottle-svg" id="earth-bottle-svg" aria-label="瓶中地球狀態圖">
+              <defs>
+                <linearGradient id="skyGrad" x1="0" y1="0" x2="0" y2="1">
+                  <stop offset="0%" stop-color="#6cc6ff" />
+                  <stop offset="65%" stop-color="#c9ecff" />
+                  <stop offset="100%" stop-color="#3586b8" />
+                </linearGradient>
+                <clipPath id="bottleClip">
+                  <path d="M84,54 L136,54 L144,82 C164,96 170,118 168,150 L166,276 C166,304 148,318 110,318 C72,318 54,304 54,276 L52,150 C50,118 56,96 76,82 Z" />
+                </clipPath>
+              </defs>
+              <!-- Outer glow -->
+              <ellipse id="bottle-glow" cx="110" cy="188" rx="74" ry="128" fill="rgba(148, 224, 130, 0.08)" />
+              <!-- Cap -->
+              <rect x="86" y="22" width="48" height="26" rx="6" fill="#2f6690" stroke="#a8d5f2" stroke-width="2" />
+              <line x1="94" y1="24" x2="94" y2="46" stroke="#7cb5dc" stroke-width="2" />
+              <line x1="104" y1="24" x2="104" y2="46" stroke="#7cb5dc" stroke-width="2" />
+              <line x1="116" y1="24" x2="116" y2="46" stroke="#7cb5dc" stroke-width="2" />
+              <line x1="126" y1="24" x2="126" y2="46" stroke="#7cb5dc" stroke-width="2" />
+
+              <!-- Miniature alpine world inside bottle -->
+              <g clip-path="url(#bottleClip)">
+                <rect x="40" y="50" width="140" height="275" fill="url(#skyGrad)" />
+                <!-- Mountains -->
+                <polygon points="48,225 96,135 142,225" fill="#4f6d7a" />
+                <polygon points="96,135 81,163 94,158 106,166 112,160" fill="#ffffff" />
+                <polygon points="104,225 142,155 180,225" fill="#5e7f8c" />
+                <polygon points="142,155 131,176 143,171 153,178" fill="#f6fbff" />
+                <!-- Pine Forest -->
+                <path d="M46,232 Q78,205 112,228 Q144,208 176,232 L176,256 L46,256 Z" fill="#2d6a4f" />
+                <!-- Lake -->
+                <rect x="46" y="246" width="128" height="74" fill="#2c7da0" />
+                <ellipse cx="110" cy="268" rx="46" ry="7" fill="rgba(255,255,255,0.28)" />
+                <ellipse cx="100" cy="288" rx="32" ry="5" fill="rgba(255,255,255,0.2)" />
+                <!-- Crinkle / Compression Overlay (fades out as actions complete) -->
+                <g id="bottle-crinkles" opacity="0.9">
+                  <rect x="44" y="52" width="132" height="270" fill="rgba(30,45,62,0.34)" />
+                  <path d="M56,118 L108,144 L164,114" fill="none" stroke="rgba(255,255,255,0.68)" stroke-width="2.5" />
+                  <path d="M54,174 L116,152 L166,184" fill="none" stroke="rgba(255,255,255,0.62)" stroke-width="2.5" />
+                  <path d="M55,226 L104,204 L165,232" fill="none" stroke="rgba(255,255,255,0.58)" stroke-width="2.5" />
+                  <path d="M62,270 L122,248 L158,274" fill="none" stroke="rgba(255,255,255,0.5)" stroke-width="2" />
+                </g>
+              </g>
+
+              <!-- Bottle Glass Outline -->
+              <path d="M84,54 L136,54 L144,82 C164,96 170,118 168,150 L166,276 C166,304 148,318 110,318 C72,318 54,304 54,276 L52,150 C50,118 56,96 76,82 Z"
+                    fill="rgba(255,255,255,0.08)" stroke="rgba(218,240,255,0.85)" stroke-width="3" />
+
+              <!-- Sprouting Vines & Leaves (revealed step by step 1..5) -->
+              <g id="vine-1" class="vine-group">
+                <path d="M52,272 C24,258 24,226 48,214" fill="none" stroke="#8ad879" stroke-width="3.5" stroke-linecap="round" />
+                <ellipse cx="30" cy="240" rx="11" ry="6" transform="rotate(-25 30 240)" fill="#a8eb8c" />
+                <ellipse cx="44" cy="214" rx="10" ry="5.5" transform="rotate(20 44 214)" fill="#74c968" />
+              </g>
+              <g id="vine-2" class="vine-group">
+                <path d="M167,248 C196,232 198,198 172,186" fill="none" stroke="#8ad879" stroke-width="3.5" stroke-linecap="round" />
+                <ellipse cx="192" cy="216" rx="11" ry="6" transform="rotate(28 192 216)" fill="#a8eb8c" />
+                <ellipse cx="176" cy="186" rx="10" ry="5.5" transform="rotate(-18 176 186)" fill="#74c968" />
+              </g>
+              <g id="vine-3" class="vine-group">
+                <path d="M52,184 C22,166 26,130 56,118" fill="none" stroke="#9be385" stroke-width="3.5" stroke-linecap="round" />
+                <ellipse cx="29" cy="148" rx="11" ry="6" transform="rotate(-30 29 148)" fill="#b9f59d" />
+                <ellipse cx="52" cy="118" rx="10" ry="5.5" transform="rotate(14 52 118)" fill="#8ad879" />
+              </g>
+              <g id="vine-4" class="vine-group">
+                <path d="M167,154 C196,134 190,98 158,86" fill="none" stroke="#9be385" stroke-width="3.5" stroke-linecap="round" />
+                <ellipse cx="188" cy="118" rx="11" ry="6" transform="rotate(24 188 118)" fill="#b9f59d" />
+                <ellipse cx="160" cy="86" rx="10" ry="5.5" transform="rotate(-22 160 86)" fill="#8ad879" />
+              </g>
+              <g id="vine-5" class="vine-group">
+                <path d="M96,54 C74,34 84,12 110,12 C136,12 146,34 124,54" fill="none" stroke="#bef7a3" stroke-width="3.5" stroke-linecap="round" />
+                <ellipse cx="90" cy="24" rx="11" ry="6" transform="rotate(-35 90 24)" fill="#d4ffba" />
+                <ellipse cx="130" cy="24" rx="11" ry="6" transform="rotate(35 130 24)" fill="#a8eb8c" />
+                <circle cx="110" cy="12" r="5" fill="#ffe66d" />
+              </g>
+            </svg>
+          </div>
+
+          <p class="earth-whisper" id="earth-whisper">「地球只有一個呀……你願意從今天的小選擇開始幫我嗎？」</p>
+
+          <div class="action-checklist" id="ch2-checklist" role="list" aria-label="五項環保行動進度">
+            <div class="check-step" data-action-idx="0" role="listitem">
+              <span class="step-num">1</span>
+              <span class="step-name">減少塑膠使用</span>
+            </div>
+            <div class="check-step" data-action-idx="1" role="listitem">
+              <span class="step-num">2</span>
+              <span class="step-name">拒絕一次性塑膠</span>
+            </div>
+            <div class="check-step" data-action-idx="2" role="listitem">
+              <span class="step-num">3</span>
+              <span class="step-name">選擇永續產品</span>
+            </div>
+            <div class="check-step" data-action-idx="3" role="listitem">
+              <span class="step-num">4</span>
+              <span class="step-name">節約能源</span>
+            </div>
+            <div class="check-step" data-action-idx="4" role="listitem">
+              <span class="step-num">5</span>
+              <span class="step-name">多搭乘大眾運輸</span>
+            </div>
+          </div>
+        </aside>
+
+        <!-- Right: Interactive Story Scenario Card -->
+        <div class="scenario-panel glass-card">
+          <div class="scenario-top-row">
+            <span class="story-step-badge" id="ch2-step-badge">行動 1 / 5・減少塑膠使用</span>
+            <div class="scenario-top-right">
+              <span class="ai-scenario-tag hidden" id="ch2-ai-tag">✨ Gemini AI 現場出題</span>
+              <button id="btn-toggle-ai-studio" class="btn-ai-pill" title="讓老師或同學現場指定主題，由 Gemini 即時生成環保選擇題">
+                🎲 現場 AI 自訂出題
+              </button>
+            </div>
+          </div>
+
+          <!-- Live Audience Custom-Topic AI Scenario Builder -->
+          <div id="ch2-ai-studio" class="ai-studio-panel hidden">
+            <div class="ai-studio-head">
+              <strong>✨ 現場互動：指定任何生活場景，讓 Gemini 4 AI 即時出一題！</strong>
+              <button id="btn-close-ai-studio" class="studio-close" aria-label="收合">✕</button>
+            </div>
+            <div class="ai-topic-chips">
+              <button class="topic-chip" data-topic="買手搖飲與外食族">🧋 手搖飲／外食</button>
+              <button class="topic-chip" data-topic="大學校園與宿舍生活">🏫 校園宿舍</button>
+              <button class="topic-chip" data-topic="逛夜市與網購取貨">🛍️ 夜市／網購</button>
+              <button class="topic-chip" data-topic="週末出遊與交通選擇">🚌 週末出遊</button>
+            </div>
+            <form id="ai-topic-form" class="ai-topic-form">
+              <input
+                type="text"
+                id="ai-topic-input"
+                placeholder="或直接輸入現場考題（例如：去超商買微波便當、露營烤肉…）"
+                maxlength="60"
+                autocomplete="off"
+              />
+              <button type="submit" id="btn-gen-custom-topic" class="btn-primary btn-sm">✨ 立即出題</button>
+            </form>
+          </div>
+
+          <div class="scenario-scene-header">
+            <div class="scenario-emoji" id="ch2-emoji">🚰</div>
+            <div>
+              <h2 class="scenario-title" id="ch2-title">早晨的家裡水槽前</h2>
+              <p class="scenario-quote" id="ch2-quote">「夢裡，她回到了家裡的水槽前……」</p>
+            </div>
+          </div>
+
+          <p class="scenario-prompt" id="ch2-prompt"></p>
+
+          <div class="choices-list" id="ch2-choices"></div>
+
+          <!-- Feedback panel shown after choosing -->
+          <div id="ch2-feedback" class="feedback-box hidden">
+            <div class="feedback-header" id="ch2-feedback-title"></div>
+            <p class="feedback-body" id="ch2-feedback-body"></p>
+            <p class="feedback-fact" id="ch2-feedback-fact"></p>
+            <div class="feedback-actions">
+              <button id="btn-ch2-next" class="btn-primary">繼續下一個選擇 →</button>
+            </div>
+          </div>
+
+          <!-- Bonus Gemini Dynamic Scenario Offer (after all 5 completed) -->
+          <div id="ch2-complete-bar" class="ch2-complete-bar hidden">
+            <div class="complete-banner">
+              <h3>🌿 綠光閃過，瓶身的皺褶全部鬆開了！</h3>
+              <p>一片嫩葉探出頭來，接著又是一片……你聽見了久違的「沙沙、沙沙……」風聲。</p>
+            </div>
+            <div class="complete-btn-row">
+              <button id="btn-ai-bonus-scenario" class="btn-glass-dark">
+                <span>🎲 現場點題・讓 Gemini AI 再出一題</span>
+              </button>
+              <button id="btn-to-ch3" class="btn-primary btn-lg">
+                <span>🌅 醒來・傾聽地球的心跳（第三章）→</span>
+              </button>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ==================== SCREEN 4: CHAPTER 3 — TALK TO EARTH (GEMINI API) & CERTIFICATE ==================== -->
+    <section id="screen-chapter3" class="screen">
+      <div class="sunrise-bg" style="background-image: url('assets/liberated_earth.jpg')"></div>
+      <div class="sunrise-vignette"></div>
+
+      <div class="ch3-layout">
+        <!-- Left Column: Talk to Earth (Gemini API Powered) -->
+        <div class="earth-chat-card glass-card">
+          <div class="ch3-header">
+            <div>
+              <span class="story-step-badge">最終章・傾聽地球的心跳</span>
+              <h2 class="ch3-title">把手貼上瓶身，對地球說一句話</h2>
+              <p class="ch3-sub">
+                寫下你<strong>今天想實踐的環保承諾</strong>，或向地球提問。地球會溫柔回應，並為你估算一年可省下的塑膠與碳排！
+              </p>
+            </div>
+          </div>
+
+          <!-- Conversation History -->
+          <div id="earth-chat-log" class="earth-chat-log" aria-live="polite">
+            <div class="chat-msg earth-msg">
+              <div class="msg-avatar">🌍</div>
+              <div class="msg-bubble">
+                <div class="msg-sender">地球的聲音</div>
+                <p>「謝謝你沒有忘記珍惜我。窗外的山還在，湖水也依然湛藍——告訴我，你今天想為我做哪一件小小的事呢？」</p>
+              </div>
+            </div>
+          </div>
+
+          <!-- Quick Starter Chips -->
+          <div class="starter-chips" id="starter-chips">
+            <button class="chip-btn" data-prompt="我承諾這週買手搖飲都會自備環保杯和環保袋！">🧋 自備環保杯與購物袋</button>
+            <button class="chip-btn" data-prompt="我每天出門前都會順手關燈，並多搭公車或捷運上課。">🚌 順手關燈＋搭大眾運輸</button>
+            <button class="chip-btn" data-prompt="外食族很難完全不用免洗餐盒，我該怎麼從小地方開始減塑？">🤔 外食族怎麼開始減塑？</button>
+            <button class="chip-btn" data-prompt="我想和朋友一起去湖邊或海邊淨灘，把寶特瓶做好分類回收！">♻️ 揪朋友淨灘做回收</button>
+          </div>
+
+          <!-- Input Form -->
+          <form id="earth-chat-form" class="chat-input-form">
+            <input
+              type="text"
+              id="earth-input"
+              placeholder="輸入你的環保承諾，或想問地球的話……"
+              maxlength="220"
+              autocomplete="off"
+              required
+            />
+            <button type="submit" id="btn-send-earth" class="btn-primary">
+              <span>傳送給地球 ✨</span>
+            </button>
+          </form>
+
+          <!-- AI Impact Analysis Strip -->
+          <div id="impact-summary" class="impact-summary hidden">
+            <div class="impact-pill">
+              <span>🏷️ 對應行動</span>
+              <strong id="impact-action">減少塑膠使用</strong>
+            </div>
+            <div class="impact-pill">
+              <span>🧴 年減塑預估</span>
+              <strong id="impact-plastic">約 120 個</strong>
+            </div>
+            <div class="impact-pill">
+              <span>🌱 年減碳預估</span>
+              <strong id="impact-co2">約 18 kg CO₂</strong>
+            </div>
+            <div class="impact-pill">
+              <span>🏅 地球稱號</span>
+              <strong id="impact-title">湛藍湖畔守護者</strong>
+            </div>
+          </div>
+          <!-- AI Personalized 3 Tomorrow Micro-Actions -->
+          <div id="tomorrow-plan-box" class="tomorrow-plan-box hidden">
+            <div class="tomorrow-plan-title">🌱 地球為你量身設計的「明日 3 個超簡單小任務」（點選打勾領加分）：</div>
+            <div id="tomorrow-plan-list" class="tomorrow-plan-list"></div>
+          </div>
+        </div>
+
+        <!-- Right Column: Personalized Eco-Guardian Certificate -->
+        <div class="cert-card glass-card">
+          <div class="cert-header">
+            <span class="story-step-badge">專屬成果・地球守護證書</span>
+            <h3>領取你的《地球只有一個》守護卡</h3>
+          </div>
+
+          <div class="cert-preview-wrap">
+            <canvas id="cert-canvas" width="1200" height="675" aria-label="地球守護證書預覽"></canvas>
+          </div>
+
+          <div class="cert-controls">
+            <label class="name-input-label" for="player-name-input">守護者署名：</label>
+            <input type="text" id="player-name-input" placeholder="輸入你的名字（例如：小希）" maxlength="18" value="湖畔守護者" />
+          </div>
+
+          <div class="cert-btn-row">
+            <button id="btn-download-cert" class="btn-primary">
+              <span>📥 下載守護證書 PNG</span>
+            </button>
+            <button id="btn-restart-all" class="btn-glass-dark">
+              <span>🔄 重新遊玩</span>
+            </button>
+          </div>
+
+          <p class="closing-quote">
+            <span class="quote-line">「別讓地球的美麗，只剩下一瓶回憶。」</span>
+            <span class="quote-en">THERE IS NO PLANET B.</span>
+            <span class="quote-line">地球只有一個，沒有備用的選擇。</span>
+          </p>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <!-- ==================== MODAL: ABOUT PROJECT & TEAM ==================== -->
+  <div id="modal-about" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="about-title">
+    <div class="modal-card glass-card modal-wide">
+      <div class="modal-top">
+        <h2 id="about-title">🌍 專題理念：《地球只有一個》</h2>
+        <button class="close-x" data-close-modal="modal-about" aria-label="關閉">✕</button>
+      </div>
+      <div class="about-grid">
+        <div>
+          <h3>創意發想：被壓縮的地球</h3>
+          <p>
+            以「塑膠瓶裝著地球」為核心意象，將壯麗山川、森林與湖泊限制在被擠壓的寶特瓶中，象徵一次性塑膠與資源消耗正逐漸壓縮自然環境的生存空間，呼應 <strong>SDG 12 責任消費與生產</strong>。
+          </p>
+          <h3>日常五項環保行動</h3>
+          <ul class="about-list">
+            <li>🧴 <strong>減少塑膠使用</strong>：自備水壺、環保袋</li>
+            <li>♻️ <strong>資源回收再利用</strong>：做好分類，運用資源價值</li>
+            <li>🌿 <strong>選擇永續產品</strong>：支持友善環境的商品</li>
+            <li>💡 <strong>節約能源</strong>：隨手關燈，減少浪費</li>
+            <li>🚌 <strong>多搭乘大眾運輸</strong>：降低交通碳排放</li>
+          </ul>
+        </div>
+        <div>
+          <h3>智慧工具與 Gemini API 整合</h3>
+          <p>
+            延續期中簡報的影片與問答成果，本互動小遊戲可直接在瀏覽器遊玩，並整合 <strong>Google Gemini API（<code>gemini-4-hydrogen</code> + Interactions API 結構化輸出）</strong>：
+          </p>
+          <ul class="about-list">
+            <li>💬 <strong>與地球對話</strong>：AI 化身溫柔的地球，即時回應玩家承諾並估算減塑減碳量。</li>
+            <li>🎲 <strong>動態環保情境題</strong>：由 Gemini 即時生成貼近大學生日常的新情境挑戰。</li>
+            <li>🏅 <strong>專屬守護證書</strong>：整合分數與 AI 評語，匯出紀念 PNG。</li>
+          </ul>
+          <h3>製作團隊</h3>
+          <p class="team-pills">
+            <span>吳又希</span><span>劉祐慈</span><span>曾暐婷</span><span>杜旻秝</span><span>粘彩資</span>
+          </p>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ==================== MODAL: GEMINI API STATUS & SETUP ==================== -->
+  <div id="modal-ai-info" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="ai-info-title">
+    <div class="modal-card glass-card">
+      <div class="modal-top">
+        <h2 id="ai-info-title">✨ Gemini API 連線狀態</h2>
+        <button class="close-x" data-close-modal="modal-ai-info" aria-label="關閉">✕</button>
+      </div>
+      <p id="ai-modal-status-desc" class="modal-lead"></p>
+
+      <div class="direct-key-box">
+        <div class="code-guide-title">🔑 立即測試 Gemini AI（貼上 API Key 馬上啟用，或部署至 GitHub＋Netlify 免貼 Key）：</div>
+        <div class="direct-key-row">
+          <input
+            type="password"
+            id="direct-api-key-input"
+            placeholder="貼上你的 Gemini API Key（AIza...）"
+            autocomplete="off"
+          />
+          <button id="btn-save-direct-key" class="btn-primary btn-sm">啟用 AI</button>
+          <button id="btn-clear-direct-key" class="btn-glass-dark btn-sm hidden">清除</button>
+        </div>
+        <label class="remember-key-label">
+          <input type="checkbox" id="chk-remember-key" />
+          <span>在這台電腦記住金鑰（自己電腦試玩用；教室公用電腦請勿勾選）</span>
+        </label>
+        <p class="code-guide-note">
+          未勾選時，金鑰僅暫存於「目前這個瀏覽器分頁」（關閉即清除）。部署到 <strong>GitHub＋Netlify</strong> 並於後台設定 <code>GEMINI_API_KEY</code> 後，所有人打開網址就會自動連上 Gemini 4 AI，完全不需貼金鑰！
+        </p>
+      </div>
+
+      <div class="code-guide-box">
+        <div class="code-guide-title">💻 進階方式：使用本機 Python 伺服器（<code>server.py</code>）</div>
+        <pre><code>pip install -U google-genai
+$env:GEMINI_API_KEY="你的_GEMINI_API_KEY"
+python server.py</code></pre>
+        <p class="code-guide-note">
+          啟動後開啟 <code>http://localhost:8000</code> 即可自動連線；若不設定任何金鑰，遊戲也會自動使用內建離線劇本流暢運作。
+        </p>
+      </div>
+      <div class="modal-actions">
+        <button id="btn-recheck-ai" class="btn-glass-dark">🔄 重新偵測連線</button>
+        <button class="btn-primary" data-close-modal="modal-ai-info">知道了</button>
+      </div>
+    </div>
+  </div>
+
+  <script src="cert-bg-data.js"></script>
+  <script src="audio.js"></script>
+  <script src="game-data.js"></script>
+  <script src="game.js"></script>
+</body>
+</html>
