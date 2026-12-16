@@ -1,9 +1,11 @@
 /**
  * Shared helper for Netlify Functions calling Google Gemini Interactions API
- * (Zero npm dependencies — uses built-in Node 18+ fetch).
+ * Uses fast thinking_level ("low" on gemini-4-hydrogen, automatic fallback to gemini-3.5-flash-lite)
+ * so responses return in ~1-2 seconds well within Netlify Function timeouts.
  */
 
 export const MODEL_NAME = process.env.GEMINI_MODEL || "gemini-4-hydrogen";
+const FALLBACK_MODEL = "gemini-3.5-flash-lite";
 
 export function jsonResponse(status, payload) {
   return new Response(JSON.stringify(payload), {
@@ -38,7 +40,76 @@ function extractInteractionText(respJson) {
       break;
     }
   }
-  return texts.join("");
+  if (texts.length > 0) return texts.join("");
+
+  // Defensive fallback for legacy outputs shape if ever returned
+  const outputs = Array.isArray(respJson.outputs) ? respJson.outputs : [];
+  for (let i = outputs.length - 1; i >= 0; i--) {
+    if (outputs[i] && typeof outputs[i].text === "string") {
+      return outputs[i].text;
+    }
+  }
+  return "";
+}
+
+async function requestOnce({
+  apiKey,
+  model,
+  thinkingLevel,
+  systemInstruction,
+  input,
+  schema,
+  previousInteractionId,
+  timeoutMs,
+}) {
+  const payload = {
+    model,
+    system_instruction: systemInstruction,
+    input,
+    generation_config: {
+      thinking_level: thinkingLevel,
+      temperature: 0.7,
+    },
+    response_format: {
+      type: "text",
+      mime_type: "application/json",
+      schema,
+    },
+  };
+  if (previousInteractionId) {
+    payload.previous_interaction_id = previousInteractionId;
+  }
+
+  const controller = new AbortController();
+  const timer = setTimeout(() => controller.abort(), timeoutMs);
+  try {
+    const resp = await fetch("https://generativelanguage.googleapis.com/v1/interactions", {
+      method: "POST",
+      headers: {
+        "Content-Type": "application/json",
+        "x-goog-api-key": apiKey,
+      },
+      body: JSON.stringify(payload),
+      signal: controller.signal,
+    });
+
+    if (!resp.ok) {
+      const errBody = await resp.text().catch(() => "");
+      throw new Error(`HTTP ${resp.status}: ${errBody.slice(0, 180)}`);
+    }
+
+    const data = await resp.json();
+    const rawText = extractInteractionText(data).trim();
+    const cleanJson = rawText.replace(/^```json\s*/i, "").replace(/```$/i, "").trim();
+    const parsed = JSON.parse(cleanJson);
+    return {
+      parsed,
+      interactionId: data.id || null,
+      usedModel: model,
+    };
+  } finally {
+    clearTimeout(timer);
+  }
 }
 
 export async function callGeminiStructured({
@@ -52,39 +123,30 @@ export async function callGeminiStructured({
     throw new Error("GEMINI_API_KEY is not configured in Netlify Environment Variables.");
   }
 
-  const payload = {
-    model: MODEL_NAME,
-    system_instruction: systemInstruction,
-    input,
-    response_format: {
-      type: "text",
-      mime_type: "application/json",
+  // Try fast primary model first (low thinking = ~1-2s), fallback to ultra-fast flash-lite if needed
+  const primaryThinking = MODEL_NAME.includes("flash-lite") ? "minimal" : "low";
+  try {
+    return await requestOnce({
+      apiKey,
+      model: MODEL_NAME,
+      thinkingLevel: primaryThinking,
+      systemInstruction,
+      input,
       schema,
-    },
-  };
-  if (previousInteractionId) {
-    payload.previous_interaction_id = previousInteractionId;
+      previousInteractionId,
+      timeoutMs: 7500,
+    });
+  } catch (primaryErr) {
+    if (MODEL_NAME === FALLBACK_MODEL) throw primaryErr;
+    return await requestOnce({
+      apiKey,
+      model: FALLBACK_MODEL,
+      thinkingLevel: "minimal",
+      systemInstruction,
+      input,
+      schema,
+      previousInteractionId: null,
+      timeoutMs: 7500,
+    });
   }
-
-  const resp = await fetch("https://generativelanguage.googleapis.com/v1beta/interactions", {
-    method: "POST",
-    headers: {
-      "Content-Type": "application/json",
-      "x-goog-api-key": apiKey,
-    },
-    body: JSON.stringify(payload),
-  });
-
-  if (!resp.ok) {
-    const errBody = await resp.text().catch(() => "");
-    throw new Error(`Gemini API HTTP ${resp.status}: ${errBody.slice(0, 200)}`);
-  }
-
-  const data = await resp.json();
-  const text = extractInteractionText(data);
-  const parsed = JSON.parse(text || "{}");
-  return {
-    parsed,
-    interactionId: data.id || null,
-  };
 }

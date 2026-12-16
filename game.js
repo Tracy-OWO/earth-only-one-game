@@ -281,6 +281,10 @@
       model: state.aiModel,
       system_instruction: systemInstruction,
       input: promptText,
+      generation_config: {
+        thinking_level: state.aiModel.includes("flash-lite") ? "minimal" : "low",
+        temperature: 0.7
+      },
       response_format: {
         type: "text",
         mime_type: "application/json",
@@ -291,7 +295,7 @@
       payload.previous_interaction_id = prevInteractionId;
     }
 
-    const resp = await fetch("https://generativelanguage.googleapis.com/v1beta/interactions", {
+    const resp = await fetch("https://generativelanguage.googleapis.com/v1/interactions", {
       method: "POST",
       headers: {
         "Content-Type": "application/json",
@@ -1139,7 +1143,8 @@
           if (data.interaction_id) {
             state.previousInteractionId = data.interaction_id;
           }
-          sourceLabel = data.source === "gemini" ? "Gemini 4 Hydrogen" : "單機劇本";
+            sourceLabel = data.source === "gemini" ? "✨ Gemini AI" : "單機備用劇本";
+          }
         }
       } catch (err) {
         console.warn("Gemini earth dialogue fallback:", err);
@@ -1147,8 +1152,9 @@
     }
 
     if (!result) {
-      await new Promise((r) => setTimeout(r, 480));
+      await new Promise((r) => setTimeout(r, 320));
       result = buildOfflineEarthReply(trimmed);
+      sourceLabel = state.aiConnected ? "單機備用（AI 暫時忙碌）" : "單機劇本";
     }
 
     AUDIO.playGreenFlash();
