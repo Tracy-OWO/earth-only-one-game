@@ -1143,8 +1143,7 @@
           if (data.interaction_id) {
             state.previousInteractionId = data.interaction_id;
           }
-            sourceLabel = data.source === "gemini" ? "✨ Gemini AI" : "單機備用劇本";
-          }
+          sourceLabel = data.source === "gemini" ? "✨ Gemini AI" : "單機備用劇本";
         }
       } catch (err) {
         console.warn("Gemini earth dialogue fallback:", err);
