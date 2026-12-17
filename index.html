@@ -63,10 +63,10 @@
 
         <p class="subtitle-en">THERE IS NO PLANET B.</p>
         <h1 class="main-title">被裝進瓶子裡的地球</h1>
-        <p class="tagline">
-          「每一個壓縮塑膠瓶，我們是否也正在壓縮地球的未來？」<br />
-          跟隨小女孩清理湖畔、實踐五項環保行動，一起解救瓶中的地球。
-        </p>
+        <div class="tagline">
+          <p>「每一個壓縮塑膠瓶，我們是否也正在壓縮地球的未來？」</p>
+          <p>跟隨小女孩清理湖畔、實踐五項環保行動，一起解救瓶中的地球。</p>
+        </div>
 
         <div class="cta-group">
           <button id="btn-start-journey" class="btn-primary btn-lg">
@@ -194,7 +194,7 @@
 
       <!-- Chapter 1 Result Overlay -->
       <div id="ch1-result-modal" class="modal-backdrop hidden">
-        <div class="modal-card glass-card">
+        <div class="modal-card glass-card modal-ch1">
           <div class="modal-badge" id="ch1-badge">第一章完成・湖畔的記憶</div>
           <h2 id="ch1-result-title">湖水重新映出了藍天！</h2>
           <p id="ch1-result-summary" class="modal-lead"></p>
@@ -563,9 +563,9 @@
             延續期中簡報的影片與問答成果，本互動小遊戲可直接在瀏覽器遊玩，並整合 <strong>Google Gemini API（<code>gemini-4-hydrogen</code> + Interactions API 結構化輸出）</strong>：
           </p>
           <ul class="about-list">
-            <li>💬 <strong>與地球對話</strong>：AI 化身溫柔的地球，即時回應玩家承諾並估算減塑減碳量。</li>
-            <li>🎲 <strong>動態環保情境題</strong>：由 Gemini 即時生成貼近大學生日常的新情境挑戰。</li>
-            <li>🏅 <strong>專屬守護證書</strong>：整合分數與 AI 評語，匯出紀念 PNG。</li>
+            <li>🔍 <strong>第一章 AI 淨灘講評</strong>：依分類表現與錯誤品項給予專屬回饋，並隨機生成環保小知識。</li>
+            <li>🎲 <strong>第二章現場自訂出題</strong>：輸入任何生活場景，由 Gemini 即時生成二選一環保挑戰。</li>
+            <li>💬 <strong>第三章與地球對話</strong>：多輪溫柔對話、估算年減塑／減碳量、量身設計明日 3 小任務，並匯出專屬守護證書 PNG。</li>
           </ul>
           <h3>製作團隊</h3>
           <p class="team-pills">
@@ -591,7 +591,7 @@
           <input
             type="password"
             id="direct-api-key-input"
-            placeholder="貼上你的 Gemini API Key（AIza...）"
+            placeholder="貼上你的 Gemini API Key（AQ... 或 AIza...）"
             autocomplete="off"
           />
           <button id="btn-save-direct-key" class="btn-primary btn-sm">啟用 AI</button>
